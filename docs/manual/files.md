@@ -303,7 +303,7 @@ holds.
 | a JPEG a phone took on its side | measures it the way it is seen, and draws the copy turned so |
 | a picture longer than 640 pixels on a side | draws a copy 640 pixels long on its longer side, and keeps it as a further file in the same store |
 | a picture with transparency | draws the copy as a PNG; a picture with none, as a JPEG |
-| a WebP | measures it, and draws no copy |
+| a WebP | measures it from its header, and draws its copy as of any picture; a moving WebP, which the decoder does not draw, gets none |
 | a picture of more than 40 million pixels | keeps it as a file, and does not measure it |
 | an Image set with its file alone | fills its width, its height and its small copy in the same commit |
 
@@ -343,4 +343,4 @@ the files as they were.
 - Copying the bytes of a database to another store.
 - Previews of other files than pictures, and the text of a file. They
   are the host program's, which may attach them as further files.
-- A small copy of a WebP, and more than one size of copy.
+- More than one size of copy, and a copy of a moving WebP.

@@ -15,8 +15,8 @@ All notable changes to FadoDB are recorded here. The format follows
   phone's JPEG is seen, and draws a copy 640 pixels long on its longer
   side, a JPEG of quality 82, or a PNG when the picture has
   transparency, with no metadata of the original, and keeps it as a
-  further file in the same store. A WebP, and a picture no longer than
-  640 pixels, gets no copy; one of more than 40 million pixels is kept
+  further file in the same store. A picture no longer than 640 pixels,
+  and a moving WebP, gets no copy; one of more than 40 million pixels is kept
   as a file and not measured. The answer of `POST /v1/blobs` and of
   `fado_put_file` has the measure under `image`; in Go, `DB.ImageOf`.
   An `Image` set with its file alone is filled with its width, height
@@ -184,6 +184,11 @@ All notable changes to FadoDB are recorded here. The format follows
 
 ### Changed
 
+- The core module requires `golang.org/x/image` (BSD-3-Clause), of which
+  the engine imports only `webp`, so that a WebP picture gets its small
+  copy as a PNG, a JPEG or a GIF does (ADR-0113, item 5, by the owner's
+  word). `golang.org/x/sys`, which the module already required for
+  SQLite, moves from v0.49.0 to v0.50.0 with it.
 - The repository moved to the FadoDB organization, and the module with
   it: `github.com/FadoDB/fadodb` in place of
   `github.com/MojoHand70/fadodb`, and so `github.com/FadoDB/fadodb/analytics`

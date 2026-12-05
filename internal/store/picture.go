@@ -8,11 +8,14 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+
+	"golang.org/x/image/webp"
 )
 
 // Pictures (ADR-0113): what the server reads from the bytes of a picture
 // when they are put, and the small copy it draws of it. Everything here is
-// the standard library and code of the engine's own: no dependency.
+// the standard library and code of the engine's own, and the WebP decoder
+// of golang.org/x/image (the owner's word of 2026-12-05).
 
 // The kinds of picture the server measures.
 const (
@@ -227,10 +230,16 @@ type small struct {
 // 5): its longer side SmallSide pixels, turned the way the picture is
 // seen, a JPEG when every pixel is opaque and a PNG otherwise, the first
 // frame of a GIF, and no metadata of the original. ok is false when the
-// picture gets none: no longer than SmallSide, a WebP, too large, or not
-// drawable.
+// picture gets none: no longer than SmallSide, too large, or not
+// drawable (a moving WebP, which the decoder does not draw, is one).
 func smallCopy(data []byte, m measure) (out small, ok bool, err error) {
-	if m.tooLarge || m.kind == pictureWebP || (m.width <= SmallSide && m.height <= SmallSide) {
+	return smallCopyAt(data, m, SmallSide)
+}
+
+// smallCopyAt is smallCopy with the longer side given: SmallSide in the
+// engine, a smaller one in a test whose pictures are small.
+func smallCopyAt(data []byte, m measure, side int) (out small, ok bool, err error) {
+	if m.tooLarge || (m.width <= side && m.height <= side) {
 		return small{}, false, nil
 	}
 	var src image.Image
@@ -241,6 +250,8 @@ func smallCopy(data []byte, m measure) (out small, ok bool, err error) {
 		src, err = gif.Decode(bytes.NewReader(data))
 	case pictureJPEG:
 		src, err = jpeg.Decode(bytes.NewReader(data))
+	case pictureWebP:
+		src, err = webp.Decode(bytes.NewReader(data))
 	default:
 		return small{}, false, nil
 	}
@@ -250,11 +261,11 @@ func smallCopy(data []byte, m measure) (out small, ok bool, err error) {
 	// The size of the copy as it is seen; the drawing is scaled first
 	// and turned after, which is the same and cheaper.
 	sw, sh := m.width, m.height
-	dw, dh := SmallSide, SmallSide
+	dw, dh := side, side
 	if sw >= sh {
-		dh = max(1, (sh*SmallSide+sw/2)/sw)
+		dh = max(1, (sh*side+sw/2)/sw)
 	} else {
-		dw = max(1, (sw*SmallSide+sh/2)/sh)
+		dw = max(1, (sw*side+sh/2)/sh)
 	}
 	if m.orientation >= 5 {
 		dw, dh = dh, dw

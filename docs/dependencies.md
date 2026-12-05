@@ -11,6 +11,7 @@ justification and a reviewer who agrees with it. See
 |---|---|---|---|
 | Go standard library | BSD-3 | in use | Everything the core needs for HTTP, JSON, crypto and testing. |
 | `modernc.org/sqlite` | BSD-3 | in use | Pure-Go SQLite. Keeps the core free of cgo so it cross-compiles and embeds anywhere. Used by `internal/formula/sqlitefn` for the SQL conformance runner since Phase 1 (ADR-0020); the transactional store follows in Phase 2. |
+| `golang.org/x/image` | BSD-3 | in use | Only its package `webp`, the WebP decoder of the Go team, so that the server draws the small copy of a WebP picture as of a PNG, a JPEG or a GIF (ADR-0113, item 5). The standard library reads a WebP's size but cannot draw one. The owner's word of 2026-12-05. No other package of the module is imported: the engine scales and encodes the copy with its own code and the standard library's. |
 
 ### Files in the program
 

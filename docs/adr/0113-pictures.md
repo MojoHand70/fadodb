@@ -1,6 +1,6 @@
 # ADR-0113: Pictures: the schema `Image`, measured and made small by the server
 
-- Status: Proposed; built by #339. Amends ADR-0031 (a tenth schema the engine brings, `Image`), ADR-0033 (a picture put is measured and a small copy of it is kept as a further blob, where that record left thumbnails to the embedder), ADR-0112 (a free table's column may hold an `Image` or rows of them, beside a `File`)
+- Status: Proposed; built by #339; a WebP's small copy by the owner's word of 2026-12-05, built by the next pull request. Amends ADR-0031 (a tenth schema the engine brings, `Image`), ADR-0033 (a picture put is measured and a small copy of it is kept as a further blob, where that record left thumbnails to the embedder), ADR-0112 (a free table's column may hold an `Image` or rows of them, beside a `File`)
 - Date: 2026-12-05
 
 ## Context
@@ -145,14 +145,19 @@ shop for Jan.
    The original is kept as it was put. `small` stays blank when:
    - the picture is no longer than 640 pixels on either side, so a
      page shows `file`;
-   - the picture is a WebP. The standard library of Go reads a WebP's
-     size but cannot draw one, and the engine takes no new dependency
-     unasked (the invariants in CLAUDE.md). A small copy of a WebP
-     waits for the owner's word on `golang.org/x/image`.
+   - the picture is a moving WebP, which the decoder draws no frame of.
+
+   A WebP gets its copy as any picture does. The record first left it
+   blank, since the standard library of Go reads a WebP's size but
+   cannot draw one and the engine takes no new dependency unasked. The
+   owner's word of 2026-12-05: "yes use the golang.org/x/image
+   library". So the engine imports `golang.org/x/image/webp`, the WebP
+   decoder of the Go team, BSD-3-Clause, and nothing else of that
+   module.
 
    The copy is made in pure Go, with the standard library's PNG, JPEG
-   and GIF decoders and a scaler of the engine's own that averages
-   each block of pixels. Nothing of it runs under the writer's lock:
+   and GIF decoders, the WebP decoder of `golang.org/x/image`, and a
+   scaler of the engine's own that averages each block of pixels. Nothing of it runs under the writer's lock:
    it is done at the put, before any commit names the picture.
 
 6. **Limits.** A picture over 40 million pixels is kept as a file but
@@ -192,7 +197,8 @@ shop for Jan.
   width it has.
 - A point of interest, so that a square tile cuts a tall photo around
   the face and not the feet.
-- A small copy of a WebP, after the owner's word on the dependency.
+- A small copy of a moving WebP, and of a moving GIF beyond its first
+  frame.
 - HEIC, the format of an iPhone's own photos: it is kept as a file
   and refused as an `Image`, so a page converts it before the put.
 - Videos.

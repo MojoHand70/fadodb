@@ -600,6 +600,44 @@ func pictureOf(t *testing.T, w, h int, alpha uint8, kind int) []byte {
 	return append(out, data[2:]...)
 }
 
+// solidWebP is a whole lossless WebP of one opaque colour (RFC 9649,
+// VP8L): five prefix codes of one symbol each, so every pixel takes no
+// bits and the decoder draws it at any size.
+func solidWebP(w, h int) []byte {
+	var out []byte
+	var acc uint64
+	var n uint
+	put := func(v uint64, bits uint) {
+		acc |= v << n
+		for n += bits; n >= 8; n -= 8 {
+			out = append(out, byte(acc))
+			acc >>= 8
+		}
+	}
+	put(0x2f, 8)
+	put(uint64(w-1), 14)
+	put(uint64(h-1), 14)
+	put(0, 4)                                            // no alpha, version 0
+	put(0, 3)                                            // no transform, no colour cache, no meta prefix codes
+	for _, sym := range []uint64{40, 200, 40, 0xff, 0} { // green, red, blue, alpha, distance
+		put(1, 1)
+		put(0, 1)
+		put(1, 1)
+		put(sym, 8)
+	}
+	if n > 0 {
+		out = append(out, byte(acc))
+	}
+	size := len(out)
+	if size%2 == 1 {
+		out = append(out, 0)
+	}
+	chunk := binary.LittleEndian.AppendUint32([]byte("VP8L"), uint32(size))
+	chunk = append(chunk, out...)
+	riff := binary.LittleEndian.AppendUint32([]byte("RIFF"), uint32(4+len(chunk)))
+	return append(append(riff, "WEBP"...), chunk...)
+}
+
 // TestFilesPictures plays the chapter's part on pictures: its class,
 // and each row of what the server does with a picture.
 func TestFilesPictures(t *testing.T) {
@@ -653,12 +691,16 @@ func TestFilesPictures(t *testing.T) {
 			}
 		},
 		"a WebP": func([]string) {
-			webp := []byte("RIFF\x00\x00\x00\x00WEBPVP8L\x15\x00\x00\x00\x2f")
+			if _, info := measured("shelf.webp", solidWebP(2000, 1000)); info == nil || info.Width != 2000 || info.Small == nil || info.Small.MediaType != "image/jpeg" {
+				t.Errorf("a WebP: %+v", info)
+			}
+			// One the decoder cannot draw: its header measured, no copy.
+			head := []byte("RIFF\x00\x00\x00\x00WEBPVP8L\x15\x00\x00\x00\x2f")
 			bits := make([]byte, 4)
 			binary.LittleEndian.PutUint32(bits, uint32(2000-1)|uint32(1000-1)<<14)
-			webp = append(append(webp, bits...), make([]byte, 16)...)
-			if _, info := measured("shelf.webp", webp); info == nil || info.Width != 2000 || info.Small != nil {
-				t.Errorf("a WebP: %+v", info)
+			head = append(append(head, bits...), make([]byte, 16)...)
+			if _, info := measured("shelf-head.webp", head); info == nil || info.Width != 2000 || info.Small != nil {
+				t.Errorf("a WebP that does not draw: %+v", info)
 			}
 		},
 		"a picture of more than 40 million pixels": func([]string) {

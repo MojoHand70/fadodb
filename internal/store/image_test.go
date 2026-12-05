@@ -17,7 +17,8 @@ import (
 )
 
 // The pictures of these tests are drawn here, so that each kind and each
-// case is a few lines: no file is kept in the repository for them.
+// case is a few lines; only two lossy WebP files are kept, in testdata/
+// (webp_test.go).
 
 func drawn(w, h int, alpha uint8) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
@@ -108,7 +109,7 @@ func gifOf(t *testing.T, w, h int) []byte {
 }
 
 // webpOf is the start of a lossless WebP of the size: the header the
-// server reads; it never draws a WebP.
+// server reads, and nothing the decoder can draw.
 func webpOf(w, h int) []byte {
 	body := make([]byte, 5)
 	body[0] = 0x2f
@@ -245,7 +246,8 @@ func TestImages(t *testing.T) {
 			} else if r, _, b, _ := img.At(5, 5).RGBA(); r < b {
 				t.Error("the gif's copy is not its first frame")
 			}
-			// Small pictures and WebP get none; a PDF is no picture.
+			// Small pictures get none, and so does a WebP the decoder cannot draw;
+			// a PDF is no picture.
 			icon, iconInfo := put("icon.png", pngOf(t, 64, 64, 255))
 			if iconInfo == nil || iconInfo.Small != nil || iconInfo.Width != 64 {
 				t.Errorf("the icon's measure: %+v", iconInfo)
